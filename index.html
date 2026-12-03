@@ -201,14 +201,6 @@ h1, h2, .serif { font-family: "Cormorant Garamond", serif; }
 .page-btn:hover { border-color: var(--gold); color: var(--ink); }
 .page-btn.active { background: var(--gold); border-color: var(--gold); color: var(--paper); }
 
-.monthbar { padding-bottom: 0.4rem; }
-.month-btn { flex: 0 0 auto; border: 1px solid var(--line); background: transparent; color: var(--ink-soft); font: inherit; font-size: .86rem; padding: .5rem .85rem; border-radius: 999px; white-space: nowrap; cursor: pointer; }
-.month-btn.active { color: var(--paper); background: var(--gold-deep); border-color: var(--gold-deep); }
-.month-btn:disabled { opacity: .48; cursor: default; }
-.memorybar { padding-top: .35rem; padding-bottom: .7rem; }
-.memorybar .page-btn { white-space: normal; text-align: left; max-width: min(80vw, 23rem); min-height: 42px; }
-.memorybar .page-btn[hidden] { display: none; }
-@media (max-width: 560px) { .monthbar, .memorybar { padding-left: .75rem; padding-right: .75rem; } }
 /* ---------- Page sections ---------- */
 
 .pages { max-width: 1100px; margin: 0 auto; padding: 3rem 1.2rem 7rem; }
@@ -359,7 +351,7 @@ h1, h2, .serif { font-family: "Cormorant Garamond", serif; }
   <div class="scroll-hint">choisis une page ci-dessous</div>
 </section>
 
-<nav class="pagebar" aria-label="Navigation dans les souvenirs"><div class="pagebar-inner monthbar" id="monthbar" aria-label="Mois"></div><div class="pagebar-inner memorybar" id="pagebar" aria-label="Titres des souvenirs"></div></nav>
+<nav class="pagebar"><div class="pagebar-inner" id="pagebar"></div></nav>
 
 <main class="pages" id="pages"></main>
 
@@ -429,41 +421,6 @@ function emojiRain(n) {
 
 function initSite() {
   var pagebar = document.getElementById("pagebar");
-  var monthbar = document.getElementById("monthbar");
-  // Only months supported by known dates or explicit album descriptions.
-  var MONTHS = ["Novembre","Décembre","Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Mois à préciser"];
-  var PAGE_MONTH = {8: "Février", 24: "Novembre", 25: "Novembre"};
-  function monthOf(n) { return PAGE_MONTH[n] || "Mois à préciser"; }
-  function pageTitle(n) { return n === 1 ? "On avait trop froid ! 🥶😜" : (THEMES[n] ? THEMES[n].t + (THEMES[n].e ? " " + THEMES[n].e : "") : "Un moment à nous"); }
-  function pagesOf(month) {
-    var result = [];
-    for (var p = 1; p <= TOTAL_PAGES; p++) {
-      if (EXCLUDED.indexOf(p) === -1 && monthOf(p) === month) result.push(p);
-    }
-    return result;
-  }
-  MONTHS.forEach(function(month) {
-    var mb = document.createElement("button");
-    mb.type = "button";
-    mb.className = "month-btn";
-    mb.textContent = month;
-    mb.setAttribute("data-month", month);
-    var matches = pagesOf(month);
-    mb.disabled = matches.length === 0;
-    mb.addEventListener("click", function() { if (matches.length) goToPage(matches[0], true); });
-    monthbar.appendChild(mb);
-  });
-  function syncMonths(n) {
-    var month = monthOf(n);
-    monthbar.querySelectorAll(".month-btn").forEach(function(btn) {
-      var selected = btn.getAttribute("data-month") === month;
-      btn.classList.toggle("active", selected);
-      btn.setAttribute("aria-pressed", String(selected));
-    });
-    pagebar.querySelectorAll(".page-btn").forEach(function(btn) {
-      btn.hidden = monthOf(Number(btn.getAttribute("data-page"))) !== month;
-    });
-  }
   var pagesRoot = document.getElementById("pages");
   var heroCount = document.getElementById("hero-count");
 
@@ -475,8 +432,7 @@ function initSite() {
 
     var btn = document.createElement("button");
     btn.className = "page-btn";
-    btn.type = "button";
-    btn.textContent = pageTitle(n);
+    btn.textContent = n;
     btn.setAttribute("data-page", n);
     btn.addEventListener("click", (function(num){ return function(){ goToPage(num, true); }; })(n));
     pagebar.appendChild(btn);
@@ -541,7 +497,6 @@ function initSite() {
   }
 
   function goToPage(n, withRain) {
-    syncMonths(n);
     var btns = document.querySelectorAll(".page-btn");
     for (var i = 0; i < btns.length; i++) {
       btns[i].classList.toggle("active", Number(btns[i].getAttribute("data-page")) === n);
@@ -577,7 +532,6 @@ function initSite() {
 
   var hashMatch = location.hash.match(/#page(\d+)/);
   var startPage = hashMatch ? Number(hashMatch[1]) : 1;
-  if (!Number.isInteger(startPage) || startPage < 1 || startPage > TOTAL_PAGES || EXCLUDED.indexOf(startPage) !== -1) startPage = 1;
   goToPage(startPage);
 }
 
